@@ -8008,13 +8008,21 @@ var InputPosition,OpenCount,CloseCount,TempResult:longint;
     CloseChar:ansichar;
 begin
  result:=0;
- InputPosition:=aInputFromPosition+1;
+ // From the first character on, so that a code span or a link right at the start of an emphasis
+ // (**`code`**) is stepped over as a whole; starting one character later took its closing backtick
+ // for an opening one. An emphasis character on the first position is still passed over, as before:
+ // the callers which search on hand over the place of the one they found last
+ InputPosition:=aInputFromPosition;
  while InputPosition<=aInputToPosition do begin
   while (InputPosition<=aInputToPosition) and not ((aInputText[InputPosition] in ['`','[']) or (aInputText[InputPosition]=aEmphasisChar)) do begin
    inc(InputPosition);
   end;
   if InputPosition<=aInputToPosition then begin
    if aInputText[InputPosition]=aEmphasisChar then begin
+    if InputPosition=aInputFromPosition then begin
+     inc(InputPosition);
+     continue;
+    end;
     result:=InputPosition;
     exit;
    end;
