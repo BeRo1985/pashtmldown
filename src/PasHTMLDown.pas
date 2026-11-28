@@ -1,7 +1,7 @@
 (******************************************************************************
  *                                PasHTMLDown Libary                          *
  ******************************************************************************
- *                        Version 2025-10-17-00-33-0000                       *
+ *                        Version 2026-11-28-03-30-0000                       *
  ******************************************************************************
  *                                zlib license                                *
  *============================================================================*
@@ -6585,6 +6585,7 @@ begin
   if InHTMLComment then begin
    SetLength(BlockText,(aInputToPosition-InputPosition)+1);
    BlockTextSize:=0;
+   OK:=false;
    try
     while InputPosition<=aInputToPosition do begin
      while InputPosition<=aInputToPosition do begin
@@ -6599,6 +6600,15 @@ begin
         break;
        end;
        else begin
+        // The comment closes within this line, so the block ends with this line
+        if (not OK) and
+           (InputPosition>=TempPosition) and
+           ((InputPosition+2)<=aInputToPosition) and
+           (aInputText[InputPosition+0]='-') and
+           (aInputText[InputPosition+1]='-') and
+           (aInputText[InputPosition+2]='>') then begin
+         OK:=true;
+        end;
         inc(BlockTextSize);
         if length(BlockText)<BlockTextSize then begin
          SetLength(BlockText,BlockTextSize*2);
@@ -6607,6 +6617,9 @@ begin
         inc(InputPosition);
        end;
       end;
+     end;
+     if OK then begin
+      break;
      end;
      if ((InputPosition+2)<=aInputToPosition) and
         (aInputText[InputPosition+0]='-') and
@@ -7561,7 +7574,9 @@ begin
            end;
           end;
          end;
-         if (StartPosition<StopPosition) and
+         // An inline image may have an empty alternative text, as in ![](image.png)
+         if ((StartPosition<StopPosition) or
+             (IsImage and (StartPosition=StopPosition) and (TempPosition<=aInputToPosition) and (aInputText[TempPosition]='('))) and
             ((StopPosition<=aInputToPosition) and (aInputText[StopPosition]=']')) then begin
           LinkText:=copy(aInputText,StartPosition,StopPosition-StartPosition);
           if TempPosition<=aInputToPosition then begin
